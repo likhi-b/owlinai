@@ -4,6 +4,14 @@ import { motion } from "framer-motion";
 import { site, topics } from "../data/site";
 
 type Errors = Partial<Record<"name" | "email" | "message", string>>;
+type Status = "idle" | "sending" | "ok" | "error";
+
+/**
+ * Set VITE_FORM_ENDPOINT (see .env.example) to a Formspree / Web3Forms /
+ * Getform URL or your own API and enquiries are POSTed there. Unset, the form
+ * falls back to composing a mailto: so it is never a dead end.
+ */
+const endpoint = import.meta.env.VITE_FORM_ENDPOINT;
 
 /**
  * The enquiry is written as a sentence the visitor completes, rather than a
@@ -12,9 +20,9 @@ type Errors = Partial<Record<"name" | "email" | "message", string>>;
  */
 export function Enquiry() {
   const [errors, setErrors] = useState<Errors>({});
-  const [sent, setSent] = useState(false);
+  const [status, setStatus] = useState<Status>("idle");
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
@@ -30,18 +38,51 @@ export function Enquiry() {
     setErrors(next);
     if (Object.keys(next).length) return;
 
-    // No backend yet: hand the enquiry to the visitor's mail client.
-    // Swap this for a POST to Formspree / Resend / your own API when ready.
-    const body = `Name: ${name}\nEmail: ${email}\nTopic: ${topic}\n\n${message}`;
-    window.location.href = `mailto:${site.email}?subject=${encodeURIComponent(
-      `owlin ai enquiry — ${topic}`,
-    )}&body=${encodeURIComponent(body)}`;
+    if (!endpoint) {
+      // No form service configured — hand it to the visitor's mail client.
+      const body = `Name: ${name}\nEmail: ${email}\nTopic: ${topic}\n\n${message}`;
+      window.location.href = `mailto:${site.email}?subject=${encodeURIComponent(
+        `owlin ai enquiry — ${topic}`,
+      )}&body=${encodeURIComponent(body)}`;
+      setStatus("ok");
+      form.reset();
+      return;
+    }
 
-    setSent(true);
-    form.reset();
+    setStatus("sending");
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          name,
+          email,
+          topic,
+          message,
+          _subject: `owlin ai enquiry — ${topic}`,
+        }),
+      });
+      if (!res.ok) throw new Error(`Form endpoint returned ${res.status}`);
+      setStatus("ok");
+      form.reset();
+    } catch {
+      setStatus("error");
+    }
   };
 
   const messages = Object.values(errors);
+  const note =
+    messages.length > 0
+      ? messages.join("  ·  ")
+      : status === "sending"
+        ? "Sending…"
+        : status === "ok"
+          ? endpoint
+            ? "Thank you — we'll reply within a working day."
+            : "Your mail client should now be open, filled in."
+          : status === "error"
+            ? `That didn't send. Please email ${site.email} instead.`
+            : "";
 
   return (
     <section id="enquiry" className="bg-ink text-paper">
@@ -104,17 +145,14 @@ export function Enquiry() {
           <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-paper/20 pt-6">
             <button
               type="submit"
-              className="border border-paper bg-paper px-8 py-3.5 font-mono text-[12px] tracking-[0.16em] text-ink uppercase transition-colors hover:bg-transparent hover:text-paper"
+              disabled={status === "sending"}
+              className="border border-paper bg-paper px-8 py-3.5 font-mono text-[12px] tracking-[0.16em] text-ink uppercase transition-colors hover:bg-transparent hover:text-paper disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-paper disabled:hover:text-ink"
             >
-              Send it
+              {status === "sending" ? "Sending…" : "Send it"}
             </button>
 
             <p className="font-mono text-[11.5px] tracking-[0.1em] text-paper/45" role="status">
-              {messages.length > 0
-                ? messages.join("  ·  ")
-                : sent
-                  ? "Your mail client should now be open, filled in."
-                  : ""}
+              {note}
             </p>
           </div>
         </motion.form>
