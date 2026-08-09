@@ -1,0 +1,206 @@
+@import "tailwindcss";
+
+/* ============================================================
+   owlin ai — design system
+   Warm paper against an ink block, ruled like printed matter.
+   No gradients, no glass, no drop shadows. Colour is rationed:
+   ochre for annotation and for anything the visitor has typed.
+   ============================================================ */
+@theme {
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Paper stock */
+  --color-paper: #f3efe6;
+  --color-paper-2: #ece6d9;
+  --color-paper-3: #e3dbc9;
+
+  /* Ink */
+  --color-ink: #17141f;
+  --color-ink-2: #443d52;
+  --color-ink-3: #756d81;
+
+  /* Rules */
+  --color-rule: #c9c0ab;
+  --color-rule-2: #ddd5c3;
+
+  /* Annotation + interaction */
+  --color-ochre: #b0602a;
+  --color-ochre-2: #e8dcc9;
+  --color-brand: #5b34d6;
+  --color-brand-2: #e9e3fb;
+
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.08;
+    text-wrap: balance;
+    font-variation-settings: "SOFT" 0, "WONK" 1;
+  }
+
+  ::selection {
+    background: var(--color-ochre);
+    color: var(--color-paper);
+  }
+
+  ::-webkit-scrollbar { width: 12px; }
+  ::-webkit-scrollbar-track { background: var(--color-paper-2); }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-rule);
+    border: 3px solid var(--color-paper-2);
+    border-radius: 0;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-ink-3); }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* --- Letterpress paper grain, laid over the whole page --- */
+  .grain::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.16;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* --- Small letterspaced technical label --- */
+  .label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-ochre);
+  }
+
+  /* --- Inline blank, sized to its content, sitting inside a sentence --- */
+  .blank {
+    field-sizing: content;
+    min-width: 7ch;
+    max-width: 100%;
+    padding: 0 0.25em 0.05em;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-paper) 35%, transparent);
+    border-radius: 0;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: inherit;
+    line-height: inherit;
+    color: var(--color-ochre);
+    transition: border-color 0.2s ease;
+  }
+  .blank::placeholder {
+    font-style: normal;
+    color: color-mix(in srgb, var(--color-paper) 32%, transparent);
+  }
+  .blank:focus {
+    outline: none;
+    border-bottom-color: var(--color-ochre);
+  }
+  .blank:where(select) {
+    appearance: none;
+    cursor: pointer;
+  }
+  .blank:where(select) option {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-sans);
+    font-style: normal;
+  }
+
+  /* --- Writing area ruled like a notebook page --- */
+  .ruled-sheet {
+    width: 100%;
+    display: block;
+    padding: 0;
+    background: transparent;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 33px,
+      color-mix(in srgb, var(--color-paper) 20%, transparent) 33px,
+      color-mix(in srgb, var(--color-paper) 20%, transparent) 34px
+    );
+    border: 0;
+    border-radius: 0;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1.15rem;
+    line-height: 34px;
+    color: var(--color-ochre);
+    resize: none;
+  }
+  .ruled-sheet::placeholder {
+    font-style: normal;
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    color: color-mix(in srgb, var(--color-paper) 32%, transparent);
+  }
+  .ruled-sheet:focus { outline: none; }
+
+  /* --- Dotted leader, as in a table of contents --- */
+  .leader {
+    flex: 1;
+    align-self: end;
+    margin-bottom: 0.42em;
+    border-bottom: 1px dotted var(--color-rule);
+  }
+
+  /* --- Index link: underline grows from the left on hover --- */
+  .index-link {
+    position: relative;
+    display: inline-block;
+  }
+  .index-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -2px;
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .index-link:hover::after,
+  .index-link[data-active="true"]::after { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
