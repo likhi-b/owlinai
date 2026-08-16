@@ -45,9 +45,8 @@ public/
 brand/
   owlin-logo-original.jpg   original supplied artwork
 src/
-  data/site.ts         ALL copy — motto, services, enquiry topics, contact address
+  data/site.ts         ALL copy — motto, services, enquiry topics, contact address, endpoint
   components/          Nav · Hero · Services · Enquiry · Footer
-  components/ui/       Reveal, Rule, SectionHeading
   index.css            design tokens (@theme) + the component classes below
 ```
 
@@ -56,19 +55,18 @@ Component classes in `index.css` carry the theme, so sections stay mostly struct
 | Class          | What it does |
 | -------------- | ------------ |
 | `.grain`       | fixed letterpress noise overlay (applied once, on the app root) |
-| `.plate`       | hairline box with a second rule outside it — a print plate |
 | `.label`       | letterspaced ochre mono label |
-| `.caption`     | italic Fraunces figure caption |
-| `.leader`      | dotted table-of-contents leader between a term and its value |
+| `.leader`      | dotted table-of-contents leader, used in the services index |
 | `.index-link`  | underline that grows from the left |
-| `.ruled-field` | form input as a ruled line rather than a box |
+| `.blank`       | inline form field that grows with its content, inside the enquiry sentence |
+| `.ruled-sheet` | textarea ruled like notebook paper |
 
 **Edit content in `src/data/site.ts`** — the sections read from it, so copy changes rarely
 require touching components.
 
 ## Things you'll want to change
 
-- **`site.email` in `src/data/site.ts`** (`owlinai@gmail.com`) is shown to visitors when a
+- **`site.email` in `src/data/site.ts`** (`owlinaisupport@gmail.com`) is shown to visitors when a
   submission fails, so it must be a real, monitored mailbox.
 - **Enquiry form delivery** — already wired to Formspree; see *Wiring the enquiry form* below.
 - **Colours** — paper, ink, rule, ochre and violet all live in the `@theme` block at the top of
@@ -127,7 +125,7 @@ layout. So the form:
 3. sends `_subject` (notification subject line) and `_replyto` (so *Reply* in your inbox goes
    to the enquirer) alongside `name`, `email`, `topic` and `message`;
 4. surfaces Formspree's own error text when it rejects a submission, and falls back to
-   "please email owlinai@gmail.com instead" on any network or server failure;
+   "please email owlinaisupport@gmail.com instead" on any network or server failure;
 5. clears the fields on success only — a failed submission keeps what the visitor typed.
 
 ### Changing where enquiries go
@@ -144,7 +142,7 @@ since they accept the same JSON POST.
 
 ### Before sharing the site
 
-Send one real test enquiry and confirm it arrives at `owlinai@gmail.com`. Formspree's free
+Send one real test enquiry and confirm it arrives at `owlinaisupport@gmail.com`. Formspree's free
 tier also requires you to confirm the form's email address before it will deliver anything,
 and allows 50 submissions/month.
 

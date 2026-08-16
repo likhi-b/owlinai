@@ -2,7 +2,7 @@ export const site = {
   name: "owlin ai",
   motto: "Insight. Intelligence. Impact.",
   // Shown to visitors if the form submission fails, so it must be real.
-  email: "owlinai@gmail.com",
+  email: "owlinaisupport@gmail.com",
 };
 
 /**
