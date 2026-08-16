@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { MouseEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
-import { navLinks, site } from "../data/site";
+import { asset, navLinks, site } from "../data/site";
 
 export function Nav() {
   const [scrolled, setScrolled] = useState(false);
@@ -53,7 +53,7 @@ export function Nav() {
             className="flex items-baseline gap-3"
             aria-label={`${site.name} — home`}
           >
-            <img src="/owl-mark.png" alt="" className="h-8 w-auto translate-y-1.5" />
+            <img src={asset("owl-mark.png")} alt="" className="h-8 w-auto translate-y-1.5" />
             <span className="font-display text-[1.45rem] font-semibold tracking-tight">
               {site.name}
             </span>

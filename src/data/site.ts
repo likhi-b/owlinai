@@ -13,6 +13,14 @@ export const site = {
 export const formEndpoint =
   import.meta.env.VITE_FORM_ENDPOINT || "https://formspree.io/f/xljrwykj";
 
+/**
+ * Resolve a file in public/ against the deploy base. Vite rewrites absolute
+ * paths in index.html but not string literals in JSX, so a bare "/owl-mark.png"
+ * 404s wherever the site is not served from the domain root (GitHub Pages).
+ * BASE_URL always ends in a slash, so pass the filename without one.
+ */
+export const asset = (file: string) => `${import.meta.env.BASE_URL}${file}`;
+
 export const navLinks = [{ id: "services", label: "Services" }];
 
 export type Service = {

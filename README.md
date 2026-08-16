@@ -101,11 +101,23 @@ they issue the HTTPS certificate for you.
 Same flow: *Workers & Pages* → *Create* → *Pages* → connect the repo, build command
 `npm run build`, output directory `dist`.
 
-### GitHub Pages
+### GitHub Pages (already set up)
 
-Works, but needs one extra step because the site is served from a subpath. Add
-`base: "/owlinai/"` to `vite.config.ts`, then publish `dist/` via a workflow or the
-`gh-pages` branch. Prefer one of the options above unless you specifically want Pages.
+`.github/workflows/deploy.yml` builds and publishes on every push to `main`. It needs the
+repository switched on once:
+
+**Settings → Pages → Build and deployment → Source: _GitHub Actions_**
+
+The site then serves at `https://likhi-b.github.io/owlinai/`. Pushes deploy automatically;
+you can also trigger a run by hand from the Actions tab (*Deploy to GitHub Pages* →
+*Run workflow*).
+
+Because Pages serves from the `/owlinai/` subpath rather than a domain root, the workflow
+builds with `GITHUB_PAGES=true`, which switches Vite's `base` to `/owlinai/`. Every other
+host keeps `/`, so the same repo deploys correctly to Vercel, Netlify or Cloudflare with no
+change. Anything you add from `public/` must be referenced through the `asset()` helper in
+`src/data/site.ts` — a bare `/file.png` string in JSX is not rewritten by Vite and will 404
+on Pages.
 
 ## Wiring the enquiry form to a real inbox
 
