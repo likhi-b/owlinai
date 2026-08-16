@@ -68,9 +68,9 @@ require touching components.
 
 ## Things you'll want to change
 
-- **`site.email` in `src/data/site.ts`** is where enquiries go (`owlinai@gmail.com`). The form
-  composes a `mailto:` to it, so that mailbox has to actually exist and be monitored.
-- **Enquiry form delivery** — set `VITE_FORM_ENDPOINT`; see *Wiring the enquiry form* below.
+- **`site.email` in `src/data/site.ts`** (`owlinai@gmail.com`) is shown to visitors when a
+  submission fails, so it must be a real, monitored mailbox.
+- **Enquiry form delivery** — already wired to Formspree; see *Wiring the enquiry form* below.
 - **Colours** — paper, ink, rule, ochre and violet all live in the `@theme` block at the top of
   `src/index.css`. Changing `--color-paper` and `--color-ink` re-tones the whole site.
 
@@ -111,38 +111,42 @@ Works, but needs one extra step because the site is served from a subpath. Add
 
 ## Wiring the enquiry form to a real inbox
 
-Out of the box the form composes a `mailto:` — it opens the visitor's mail client, which many
-people don't have configured, so enquiries get lost. To receive submissions properly, point it
-at a form service.
+**This is already wired up — no configuration needed to deploy.** The form POSTs to Formspree
+form `xljrwykj`, set as `formEndpoint` in `src/data/site.ts`.
 
-**The site reads one variable, `VITE_FORM_ENDPOINT`,** and POSTs JSON
-(`{ name, email, topic, message, _subject }`) to it. Any service that accepts a JSON POST
-works — there is no lock-in and no code change needed.
+### How it works
 
-1. Create a form at [Formspree](https://formspree.io) (free tier: 50 submissions/month) and
-   set its notification address to `owlinai@gmail.com`. It gives you an endpoint like
-   `https://formspree.io/f/xabcdefg`.
-2. **Local dev** — copy `.env.example` to `.env.local` and fill it in:
+A hand-rolled AJAX submission rather than `@formspree/react`. The library's `useForm` and
+`ValidationError` would replace the validation and status handling this form already has, and
+`ValidationError` renders per-field blocks that do not fit the fill-in-the-blank sentence
+layout. So the form:
 
-   ```bash
-   VITE_FORM_ENDPOINT=https://formspree.io/f/xabcdefg
-   ```
+1. validates locally first, and does not send until the fields pass;
+2. `POST`s JSON with `Accept: application/json`, which is what makes Formspree answer with
+   JSON instead of redirecting to its own thank-you page;
+3. sends `_subject` (notification subject line) and `_replyto` (so *Reply* in your inbox goes
+   to the enquirer) alongside `name`, `email`, `topic` and `message`;
+4. surfaces Formspree's own error text when it rejects a submission, and falls back to
+   "please email owlinai@gmail.com instead" on any network or server failure;
+5. clears the fields on success only — a failed submission keeps what the visitor typed.
 
-3. **Production** — add the same variable in your host's dashboard (Vercel: *Settings →
-   Environment Variables*; Netlify: *Site configuration → Environment variables*), then
-   redeploy. Vite inlines env vars at build time, so **a change only takes effect after a
-   rebuild.**
-4. Send a test enquiry and confirm it arrives.
+### Changing where enquiries go
 
-Equivalents that need no code change: Web3Forms (also wants an `access_key` field in the body),
-Getform, Basin, or your own `/api/enquiry` route.
+Set `VITE_FORM_ENDPOINT` to override the baked-in endpoint (a staging form, or a different
+provider). Locally, copy `.env.example` to `.env.local`; in production, add it in your host's
+dashboard. **Vite inlines env vars at build time, so a change only takes effect after a
+rebuild.** Web3Forms, Getform, Basin or your own `/api/enquiry` route all work unchanged,
+since they accept the same JSON POST.
 
 > ⚠️ `VITE_`-prefixed variables are **compiled into the public JavaScript bundle** and are
-> readable by anyone. Only ever put public endpoint URLs there — never an API secret. If you
-> need a secret, put it in a serverless function and POST to that instead.
+> readable by anyone. Only ever put public endpoint URLs there — never an API secret. (A
+> Formspree form ID is public by design; it appears in the page source of every site using it.)
 
-If `VITE_FORM_ENDPOINT` is unset the form still works, falling back to `mailto:`, so the site
-is never a dead end.
+### Before sharing the site
+
+Send one real test enquiry and confirm it arrives at `owlinai@gmail.com`. Formspree's free
+tier also requires you to confirm the form's email address before it will deliver anything,
+and allows 50 submissions/month.
 
 ## A note on claims
 

@@ -1,9 +1,17 @@
 export const site = {
   name: "owlin ai",
   motto: "Insight. Intelligence. Impact.",
-  // Where the enquiry form sends. Must be a mailbox that actually exists.
+  // Shown to visitors if the form submission fails, so it must be real.
   email: "owlinai@gmail.com",
 };
+
+/**
+ * Where the enquiry form POSTs. Defaults to the project's Formspree form, so
+ * no environment variable is needed for a normal deploy; set VITE_FORM_ENDPOINT
+ * to override it (a staging form, or a different provider entirely).
+ */
+export const formEndpoint =
+  import.meta.env.VITE_FORM_ENDPOINT || "https://formspree.io/f/xljrwykj";
 
 export const navLinks = [{ id: "services", label: "Services" }];
 

@@ -1,17 +1,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { motion } from "framer-motion";
-import { site, topics } from "../data/site";
+import { formEndpoint, site, topics } from "../data/site";
 
 type Errors = Partial<Record<"name" | "email" | "message", string>>;
 type Status = "idle" | "sending" | "ok" | "error";
-
-/**
- * Set VITE_FORM_ENDPOINT (see .env.example) to a Formspree / Web3Forms /
- * Getform URL or your own API and enquiries are POSTed there. Unset, the form
- * falls back to composing a mailto: so it is never a dead end.
- */
-const endpoint = import.meta.env.VITE_FORM_ENDPOINT;
 
 /**
  * The enquiry is written as a sentence the visitor completes, rather than a
@@ -21,6 +14,7 @@ const endpoint = import.meta.env.VITE_FORM_ENDPOINT;
 export function Enquiry() {
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<Status>("idle");
+  const [failure, setFailure] = useState("");
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -38,34 +32,41 @@ export function Enquiry() {
     setErrors(next);
     if (Object.keys(next).length) return;
 
-    if (!endpoint) {
-      // No form service configured — hand it to the visitor's mail client.
-      const body = `Name: ${name}\nEmail: ${email}\nTopic: ${topic}\n\n${message}`;
-      window.location.href = `mailto:${site.email}?subject=${encodeURIComponent(
-        `owlin ai enquiry — ${topic}`,
-      )}&body=${encodeURIComponent(body)}`;
-      setStatus("ok");
-      form.reset();
-      return;
-    }
-
     setStatus("sending");
+    setFailure("");
     try {
-      const res = await fetch(endpoint, {
+      const res = await fetch(formEndpoint, {
         method: "POST",
+        // Formspree returns JSON instead of redirecting when this header is set.
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
           name,
           email,
           topic,
           message,
+          // Formspree special fields: the subject line of the notification, and
+          // the address its "reply" button uses.
           _subject: `owlin ai enquiry — ${topic}`,
+          _replyto: email,
         }),
       });
-      if (!res.ok) throw new Error(`Form endpoint returned ${res.status}`);
+
+      if (!res.ok) {
+        // Formspree reports problems as { errors: [{ field, message }] }.
+        const data = (await res.json().catch(() => null)) as
+          | { errors?: { field?: string; message?: string }[] }
+          | null;
+        const detail = data?.errors
+          ?.map((x) => x.message)
+          .filter(Boolean)
+          .join(", ");
+        throw new Error(detail || `Submission failed (${res.status})`);
+      }
+
       setStatus("ok");
       form.reset();
-    } catch {
+    } catch (err) {
+      setFailure(err instanceof Error ? err.message : "");
       setStatus("error");
     }
   };
@@ -77,11 +78,9 @@ export function Enquiry() {
       : status === "sending"
         ? "Sending…"
         : status === "ok"
-          ? endpoint
-            ? "Thank you — we'll reply within a working day."
-            : "Your mail client should now be open, filled in."
+          ? "Thank you — we'll reply within a working day."
           : status === "error"
-            ? `That didn't send. Please email ${site.email} instead.`
+            ? `${failure || "That didn't send"} — please email ${site.email} instead.`
             : "";
 
   return (

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { MouseEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { navLinks, site } from "../data/site";
@@ -14,14 +15,29 @@ export function Nav() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [open]);
-
   const links = [...navLinks, { id: "enquiry", label: "Enquiry" }];
+
+  /**
+   * Scroll is driven here rather than left to the anchor so that closing the
+   * menu and moving the page stay in step, and so repeat taps on the current
+   * section still scroll. The menu deliberately does NOT lock body scroll: a
+   * committed `overflow: hidden` on the body makes the viewport unscrollable,
+   * and clearing it in the same tap is too late to take effect, which silently
+   * swallowed the jump on mobile.
+   */
+  const goTo = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
+    const target = document.getElementById(id);
+    if (!target) return; // let the browser try if the section is somehow missing
+
+    e.preventDefault();
+    setOpen(false);
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => {
+      target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      history.replaceState(null, "", `#${id}`);
+    });
+  };
 
   return (
     <header
@@ -31,7 +47,12 @@ export function Nav() {
     >
       <div className="mx-auto max-w-[1220px] px-6 sm:px-10">
         <nav className="flex h-16 items-center justify-between">
-          <a href="#top" className="flex items-baseline gap-3" aria-label={`${site.name} — home`}>
+          <a
+            href="#top"
+            onClick={(e) => goTo(e, "top")}
+            className="flex items-baseline gap-3"
+            aria-label={`${site.name} — home`}
+          >
             <img src="/owl-mark.png" alt="" className="h-8 w-auto translate-y-1.5" />
             <span className="font-display text-[1.45rem] font-semibold tracking-tight">
               {site.name}
@@ -79,7 +100,7 @@ export function Nav() {
                 <a
                   key={l.id}
                   href={`#${l.id}`}
-                  onClick={() => setOpen(false)}
+                  onClick={(e) => goTo(e, l.id)}
                   className="block border-b border-rule-2 py-4 font-display text-xl"
                 >
                   {l.label}
